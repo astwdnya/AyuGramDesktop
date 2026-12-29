@@ -28,6 +28,43 @@ jobs:
           echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
           echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
 
+      - name: Maximize build disk space.
+        shell: pwsh
+        run: |
+          $paths = @(
+            "C:\Android",
+            "C:\Program Files (x86)\Android",
+            "C:\ProgramData\Android",
+            "C:\hostedtoolcache\windows\Android_SDK",
+            "C:\hostedtoolcache\windows\CodeQL",
+            "C:\hostedtoolcache\windows\go",
+            "C:\hostedtoolcache\windows\Ruby",
+            "C:\hostedtoolcache\windows\PyPy",
+            "C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk",
+            "C:\hostedtoolcache\windows\Java_Adopt_jdk",
+            "C:\hostedtoolcache\windows\Java_AppiumCentos_jdk",
+            "C:\hostedtoolcache\windows\Java_Corretto_jdk",
+            "C:\hostedtoolcache\windows\Java_GraalVM_jdk",
+            "C:\hostedtoolcache\windows\Java_Microsoft_jdk",
+            "C:\hostedtoolcache\windows\Java_project_otus_jdk",
+            "C:\hostedtoolcache\windows\Java_zulu_openjdk_Jdk",
+            "C:\hostedtoolcache\windows\Alibaba_Dragonwell_Utility_jdk",
+            "C:\ProgramData\MongoDB",
+            "C:\Program Files\MongoDB",
+            "C:\ProgramData\MySQL",
+            "C:\Program Files\MySQL",
+            "C:\ProgramData\PostgreSQL",
+            "C:\Program Files\PostgreSQL",
+            "C:\ProgramData\Microsoft\VisualStudio\Packages",
+            "C:\Program Files\dotnet"
+          )
+          foreach ($p in $paths) {
+            if (Test-Path $p) {
+              Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+          "C: free {0:N1} GB" -f ((Get-PSDrive C).Free / 1GB)
+
       - name: Get repository name.
         shell: bash
         run: echo "REPO_NAME=${GITHUB_REPOSITORY##*/}" >> $GITHUB_ENV
