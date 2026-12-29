@@ -438,32 +438,66 @@ std::vector<DeletedMessage> getAllDeletedMessages(
 		const std::string &searchQuery) {
 	std::lock_guard lock(databaseMutex);
 	try {
-		auto condition =
+		auto base =
 			column<DeletedMessage>(&DeletedMessage::userId) == userId
 			and (column<DeletedMessage>(&DeletedMessage::fakeId) > minId or minId == 0)
 			and (column<DeletedMessage>(&DeletedMessage::fakeId) < maxId or maxId == 0);
-		if (!dialogIds.empty()) {
-			condition = std::move(condition) and in(
-				column<DeletedMessage>(&DeletedMessage::dialogId),
-				dialogIds);
-		}
-		if (!searchQuery.empty()) {
-			auto escaped = std::string();
-			escaped.reserve(searchQuery.size());
-			for (const auto c : searchQuery) {
-				if (c == '%' || c == '_' || c == '\\') {
-					escaped += '\\';
-				}
-				escaped += c;
+		auto escaped = std::string();
+		escaped.reserve(searchQuery.size());
+		for (const auto c : searchQuery) {
+			if (c == '%' || c == '_' || c == '\\') {
+				escaped += '\\';
 			}
-			const auto pattern = "%" + escaped + "%";
-			condition = std::move(condition) and like(
-				column<DeletedMessage>(&DeletedMessage::text),
-				pattern,
-				"\\");
+			escaped += c;
 		}
+		const auto pattern = "%" + escaped + "%";
+
+		if (!dialogIds.empty() && !searchQuery.empty()) {
+			return storage.get_all<DeletedMessage>(
+				where(
+					std::move(base)
+					and in(
+						column<DeletedMessage>(&DeletedMessage::dialogId),
+						dialogIds)
+					and like(
+						column<DeletedMessage>(&DeletedMessage::text),
+						pattern,
+						"\\")
+				),
+				order_by(column<DeletedMessage>(&DeletedMessage::fakeId)).desc(),
+				limit(totalLimit)
+			);
+		}
+
+		if (!dialogIds.empty()) {
+			return storage.get_all<DeletedMessage>(
+				where(
+					std::move(base)
+					and in(
+						column<DeletedMessage>(&DeletedMessage::dialogId),
+						dialogIds)
+				),
+				order_by(column<DeletedMessage>(&DeletedMessage::fakeId)).desc(),
+				limit(totalLimit)
+			);
+		}
+
+		if (!searchQuery.empty()) {
+			return storage.get_all<DeletedMessage>(
+				where(
+					std::move(base)
+					and like(
+						column<DeletedMessage>(&DeletedMessage::text),
+						pattern,
+						"\\")
+				),
+				order_by(column<DeletedMessage>(&DeletedMessage::fakeId)).desc(),
+				limit(totalLimit)
+			);
+		}
+
 		return storage.get_all<DeletedMessage>(
-			where(std::move(condition)),
+			where(std::move(base)),
 			order_by(column<DeletedMessage>(&DeletedMessage::fakeId)).desc(),
 			limit(totalLimit)
 		);
