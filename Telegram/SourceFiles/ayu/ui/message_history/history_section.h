@@ -40,7 +40,9 @@ public:
 		not_null<Window::SessionController*> controller,
 		not_null<PeerData*> peer,
 		FullMsgId itemId,
-		ID topicId);
+		ID topicId,
+		bool allDialogs = false,
+		std::vector<ID> dialogIds = {});
 
 	not_null<PeerData*> channel() const;
 	Dialogs::RowDescriptor activeChat() const override;
@@ -94,10 +96,17 @@ class SectionMemento : public Window::SectionMemento {
 public:
 	using Element = HistoryView::Element;
 
-	SectionMemento(not_null<PeerData*> peer, FullMsgId itemId, ID topicId)
+	SectionMemento(
+		not_null<PeerData*> peer,
+		FullMsgId itemId,
+		ID topicId,
+		bool allDialogs = false,
+		std::vector<ID> dialogIds = {})
 	: _peer(peer)
 	, _itemId(itemId)
-	, _topicId(topicId) {
+	, _topicId(topicId)
+	, _allDialogs(allDialogs)
+	, _dialogIds(std::move(dialogIds)) {
 	}
 
 	object_ptr<Window::SectionWidget> createWidget(
@@ -116,6 +125,14 @@ public:
 
 	ID getTopicId() const {
 		return _topicId;
+	}
+
+	bool getAllDialogs() const {
+		return _allDialogs;
+	}
+
+	const std::vector<ID> &getDialogIds() const {
+		return _dialogIds;
 	}
 
 	void setScrollTop(int scrollTop) {
@@ -171,6 +188,8 @@ private:
 	not_null<PeerData*> _peer;
 	FullMsgId _itemId;
 	ID _topicId = 0;
+	bool _allDialogs = false;
+	std::vector<ID> _dialogIds;
 	int _scrollTop = 0;
 	std::vector<OwnedItem> _items;
 	std::set<uint64> _messageIds;

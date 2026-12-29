@@ -429,6 +429,50 @@ std::vector<DeletedMessage> getDeletedMessages(
 	}
 }
 
+std::vector<DeletedMessage> getAllDeletedMessages(
+		ID userId,
+		const std::vector<ID> &dialogIds,
+		ID minId,
+		ID maxId,
+		int totalLimit,
+		const std::string &searchQuery) {
+	std::lock_guard lock(databaseMutex);
+	try {
+		auto condition =
+			column<DeletedMessage>(&DeletedMessage::userId) == userId
+			and (column<DeletedMessage>(&DeletedMessage::fakeId) > minId or minId == 0)
+			and (column<DeletedMessage>(&DeletedMessage::fakeId) < maxId or maxId == 0);
+		if (!dialogIds.empty()) {
+			condition = std::move(condition) and in(
+				column<DeletedMessage>(&DeletedMessage::dialogId),
+				dialogIds);
+		}
+		if (!searchQuery.empty()) {
+			auto escaped = std::string();
+			escaped.reserve(searchQuery.size());
+			for (const auto c : searchQuery) {
+				if (c == '%' || c == '_' || c == '\\') {
+					escaped += '\\';
+				}
+				escaped += c;
+			}
+			const auto pattern = "%" + escaped + "%";
+			condition = std::move(condition) and like(
+				column<DeletedMessage>(&DeletedMessage::text),
+				pattern,
+				"\\");
+		}
+		return storage.get_all<DeletedMessage>(
+			where(std::move(condition)),
+			order_by(column<DeletedMessage>(&DeletedMessage::fakeId)).desc(),
+			limit(totalLimit)
+		);
+	} catch (const std::exception &ex) {
+		LOG(("Failed to get all deleted messages: %1").arg(ex.what()));
+		return {};
+	}
+}
+
 bool hasDeletedMessages(ID userId, ID dialogId, ID topicId) {
 	std::lock_guard lock(databaseMutex);
 	try {
@@ -456,6 +500,17 @@ void removeDeletedMessage(ID userId, ID dialogId, ID messageId) {
 				and column<DeletedMessage>(&DeletedMessage::dialogId) == dialogId
 				and column<DeletedMessage>(&DeletedMessage::messageId) == messageId
 			)
+		);
+	} catch (const std::exception &ex) {
+		LOG(("Failed to remove deleted message: %1").arg(ex.what()));
+	}
+}
+
+void removeDeletedMessageByFakeId(ID fakeId) {
+	std::lock_guard lock(databaseMutex);
+	try {
+		storage.remove_all<DeletedMessage>(
+			where(column<DeletedMessage>(&DeletedMessage::fakeId) == fakeId)
 		);
 	} catch (const std::exception &ex) {
 		LOG(("Failed to remove deleted message: %1").arg(ex.what()));

@@ -288,6 +288,9 @@ set(ayugram_files
         ayu/data/ayu_database.cpp
         ayu/data/ayu_database.h
 
+        ayu/ui/boxes/deleted_messages_filter_box.cpp
+        ayu/ui/boxes/deleted_messages_filter_box.h
+
         info/profile/info_profile_music_button.cpp
         info/profile/info_profile_music_button.h
 )

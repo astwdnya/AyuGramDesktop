@@ -23,6 +23,7 @@
 #include "history/history.h"
 #include "history/history_item.h"
 #include "lang/lang_keys.h"
+#include "ui/text/text_entity.h"
 #include "ui/text/text_utilities.h"
 #include "ui/basic_click_handlers.h"
 
@@ -76,7 +77,8 @@ void GenerateItems(
 	not_null<HistoryView::ElementDelegate*> delegate,
 	not_null<History*> history,
 	const AyuMessageBase &message,
-	Fn<void(OwnedItem item, TimeId sentDate, MsgId)> callback) {
+	Fn<void(OwnedItem item, TimeId sentDate, MsgId)> callback,
+	const QString &sourceName) {
 	const auto owner = &history->owner();
 	const auto from = [&]() -> PeerData* {
 		if (const auto user = owner->userLoaded(message.fromId)) {
@@ -129,6 +131,16 @@ void GenerateItems(
 	textAndEntities.entities = Api::EntitiesFromMTP(
 		&history->session(),
 		entities.v);
+	if (!sourceName.isEmpty()) {
+		const auto prefix = sourceName + "\n\n";
+		for (auto &entity : textAndEntities.entities) {
+			entity.offset += int(prefix.size());
+		}
+		textAndEntities.text = prefix + textAndEntities.text;
+		textAndEntities.entities.insert(
+			textAndEntities.entities.begin(),
+			EntityInText(EntityType::Bold, 0, int(sourceName.size())));
+	}
 	addSimpleTextMessage(std::move(textAndEntities));
 }
 

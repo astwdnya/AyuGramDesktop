@@ -88,6 +88,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 // AyuGram includes
 #include "ayu/ayu_settings.h"
+#include "ayu/ui/boxes/deleted_messages_filter_box.h"
+#include "ayu/ui/message_history/history_section.h"
 #include "ayu/ui/settings/settings_main.h"
 #include "ayu/utils/telegram_helpers.h"
 #include "boxes/abstract_box.h"
@@ -800,6 +802,52 @@ void MainMenu::setupMenu() {
 		)->setClickedCallback([=] {
 			controller->showPeerHistory(controller->session().user());
 		});
+
+		if (settings.saveDeletedMessages()) {
+			addAction(
+				tr::ayu_SeeAllDeletedMessagesMenuText(),
+				{ &st::ayuDeletedMessagesMenuIcon }
+			)->setClickedCallback([=] {
+				controller->showSection(
+					std::make_shared<MessageHistory::SectionMemento>(
+						controller->session().user(),
+						FullMsgId(),
+						0,
+						true));
+			});
+
+			addAction(
+				tr::ayu_SeeDeletedMessagesFromMenuText(),
+				{ &st::ayuDeletedMessagesFilterMenuIcon }
+			)->setClickedCallback([=] {
+				AyuBoxes::ShowDeletedMessagesFilterBox(
+					controller,
+					[=](const std::vector<not_null<PeerData*>> &peers) {
+						if (peers.size() == 1) {
+							controller->showSection(
+								std::make_shared<
+									MessageHistory::SectionMemento>(
+									peers.front(),
+									FullMsgId(),
+									0));
+						} else {
+							auto dialogIds = std::vector<ID>();
+							dialogIds.reserve(peers.size());
+							for (const auto &peer : peers) {
+								dialogIds.push_back(getDialogIdFromPeer(peer));
+							}
+							controller->showSection(
+								std::make_shared<
+									MessageHistory::SectionMemento>(
+									controller->session().user(),
+									FullMsgId(),
+									0,
+									true,
+									std::move(dialogIds)));
+						}
+					});
+			});
+		}
 
 		if (settings.showLReadToggleInDrawer()) {
 			addAction(

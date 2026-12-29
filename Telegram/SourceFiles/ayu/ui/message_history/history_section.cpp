@@ -43,7 +43,8 @@ public:
 		QWidget *parent,
 		not_null<Window::SessionController*> controller,
 		not_null<PeerData*> peer,
-		bool searchEnabled);
+		bool searchEnabled,
+		const QString &titleOverride = QString());
 
 	[[nodiscard]] rpl::producer<> searchCancelRequests() const;
 	[[nodiscard]] rpl::producer<QString> searchRequests() const;
@@ -99,7 +100,9 @@ object_ptr<Window::SectionWidget> SectionMemento::createWidget(
 		controller,
 		_peer,
 		_itemId,
-		_topicId);
+		_topicId,
+		_allDialogs,
+		_dialogIds);
 	result->setInternalState(geometry, this);
 	return result;
 }
@@ -108,7 +111,8 @@ FixedBar::FixedBar(
 	QWidget *parent,
 	not_null<Window::SessionController*> controller,
 	not_null<PeerData*> peer,
-	bool searchEnabled)
+	bool searchEnabled,
+	const QString &titleOverride)
 : RpWidget(parent)
 , _controller(controller)
 , _peer(peer)
@@ -137,6 +141,10 @@ FixedBar::FixedBar(
 		_search->hide();
 	}
 
+	if (!titleOverride.isEmpty()) {
+		_backButton->setText(titleOverride);
+		return;
+	}
 	Info::Profile::NameValue(peer) | rpl::on_next([=](QString name) {
 		_backButton->setText(name);
 	}, _backButton->lifetime());
@@ -301,10 +309,17 @@ Widget::Widget(
 	not_null<Window::SessionController*> controller,
 	not_null<PeerData*> peer,
 	FullMsgId itemId,
-	ID topicId)
+	ID topicId,
+	bool allDialogs,
+	std::vector<ID> dialogIds)
 : Window::SectionWidget(parent, controller, rpl::single<PeerData*>(peer))
 , _scroll(this, st::historyScroll, false)
-, _fixedBar(this, controller, peer, !itemId)
+, _fixedBar(
+	this,
+	controller,
+	peer,
+	!itemId,
+	allDialogs ? tr::ayu_DeletedMessagesAllTitle(tr::now) : QString())
 , _fixedBarShadow(this)
 , _selectionBar(this, controller)
 , _itemId(itemId)
@@ -361,7 +376,9 @@ Widget::Widget(
 		controller,
 		peer,
 		itemId,
-		topicId));
+		topicId,
+		allDialogs,
+		std::move(dialogIds)));
 	_inner->scrollToSignal(
 	) | rpl::on_next([=](int top) {
 		_scroll->scrollToY(top);
@@ -430,7 +447,9 @@ bool Widget::showInternal(
 	if (const auto logMemento = dynamic_cast<SectionMemento*>(memento.get())) {
 		if (logMemento->getPeer() == channel()
 			&& logMemento->getItemId() == _itemId
-			&& logMemento->getTopicId() == _topicId) {
+			&& logMemento->getTopicId() == _topicId
+			&& logMemento->getAllDialogs() == _inner->allDialogs()
+			&& logMemento->getDialogIds() == _inner->dialogIds()) {
 			restoreState(logMemento);
 			return true;
 		}
@@ -506,7 +525,9 @@ std::shared_ptr<Window::SectionMemento> Widget::createMemento() {
 	auto result = std::make_shared<SectionMemento>(
 		channel(),
 		_itemId,
-		_topicId);
+		_topicId,
+		_inner->allDialogs(),
+		_inner->dialogIds());
 	saveState(result.get());
 	return result;
 }

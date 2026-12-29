@@ -27,6 +27,8 @@
 #include "core/file_utilities.h"
 #include "crl/crl_async.h"
 #include "data/data_changes.h"
+#include "data/data_channel.h"
+#include "data/data_chat.h"
 #include "data/data_chat_participant_status.h"
 #include "data/data_cloud_file.h"
 #include "data/data_document.h"
@@ -269,12 +271,16 @@ InnerWidget::InnerWidget(
 	not_null<Window::SessionController*> controller,
 	not_null<PeerData*> peer,
 	FullMsgId itemId,
-	ID topicId)
+	ID topicId,
+	bool allDialogs,
+	std::vector<ID> dialogIds)
 : RpWidget(parent)
 , _controller(controller)
 , _peer(peer)
 , _itemId(itemId)
 , _topicId(topicId)
+, _allDialogs(allDialogs)
+, _dialogIds(std::move(dialogIds))
 , _history(peer->owner().history(peer))
 , _api(&_peer->session().mtp())
 , _pathGradient(HistoryView::MakePathShiftGradient(
@@ -512,6 +518,24 @@ void InnerWidget::updateEmptyText() {
 	_emptyText.setMarkedText(
 		st::defaultTextStyle,
 		tr::lng_search_messages_none(tr::now, tr::semibold));
+}
+
+PeerData *InnerWidget::resolveSessionPeer(ID dialogId) const {
+	const auto &data = session().data();
+	const auto bare = (dialogId < 0) ? -dialogId : dialogId;
+	if (const auto user = data.userLoaded(UserId(bare))) {
+		return user;
+	} else if (const auto channel = data.channelLoaded(ChannelId(bare))) {
+		return channel;
+	} else if (const auto chat = data.chatLoaded(ChatId(bare))) {
+		return chat;
+	}
+	return nullptr;
+}
+
+QString InnerWidget::dialogName(ID dialogId) const {
+	const auto peer = resolveSessionPeer(dialogId);
+	return peer ? peer->name() : QString();
 }
 
 QString InnerWidget::tooltipText() const {
@@ -834,6 +858,8 @@ void InnerWidget::preloadMore(Direction direction) {
 	const auto editedId = item ? ID(item->id.bare) : ID();
 	const auto topicId = _topicId;
 	const auto searchQuery = _searchQuery.toStdString();
+	const auto allDialogs = _allDialogs;
+	const auto dialogIds = _dialogIds;
 
 	const auto weak = base::make_weak(this);
 
@@ -847,6 +873,15 @@ void InnerWidget::preloadMore(Direction direction) {
 				minId,
 				maxId,
 				perPage);
+			messages.assign(list.begin(), list.end());
+		} else if (allDialogs) {
+			const auto list = AyuDatabase::getAllDeletedMessages(
+				userId,
+				dialogIds,
+				minId,
+				maxId,
+				perPage,
+				searchQuery);
 			messages.assign(list.begin(), list.end());
 		} else {
 			const auto list = AyuDatabase::getDeletedMessages(
@@ -894,10 +929,13 @@ void InnerWidget::addMessages(
 	for (const auto &message : messages) {
 		const auto id = _itemId
 			? message.fakeId // viewing edited history
+			: _allDialogs
+			? message.fakeId // viewing all deleted messages
 			: ID(message.messageId); // viewing deleted messages
 		if (_messageIds.find(id) != _messageIds.end()) {
 			continue;
 		}
+		const auto dialogId = message.dialogId;
 		auto count = 0;
 		const auto addOne = [&](
 				OwnedItem item,
@@ -916,7 +954,8 @@ void InnerWidget::addMessages(
 			this,
 			_history,
 			message,
-			addOne);
+			addOne,
+			_allDialogs ? dialogName(dialogId) : QString());
 		if (count > 1) {
 			// Reverse the inner order of the added messages, because we load messages
 			// from bottom to top but inside one message they go from top to bottom.
@@ -1829,7 +1868,9 @@ not_null<Data::Thread*> InnerWidget::replyThread() const {
 }
 
 bool InnerWidget::canReply() const {
-	return (!_itemId || editedItem()) && Data::CanSendTexts(replyThread());
+	return !_allDialogs
+		&& (!_itemId || editedItem())
+		&& Data::CanSendTexts(replyThread());
 }
 
 HistoryItem *InnerWidget::editedItem() const {
@@ -2015,6 +2056,8 @@ void InnerWidget::deleteItemsConfirmed(const MessageIdsList &ids) {
 		}
 		if (_itemId) {
 			AyuMessages::removeEditedMessage(i->second);
+		} else if (_allDialogs) {
+			AyuDatabase::removeDeletedMessageByFakeId(i->second);
 		} else {
 			AyuMessages::removeDeletedMessage(_peer, i->second);
 			const auto shown = session().data().message(

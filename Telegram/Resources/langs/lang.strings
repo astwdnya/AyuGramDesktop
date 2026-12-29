@@ -9933,6 +9933,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_PeekOnlineMenuText" = "Peek Online";
 "ayu_ClearDeletedMenuText" = "Clear Deleted";
 "ayu_ViewDeletedMenuText" = "View Deleted";
+"ayu_SeeAllDeletedMessagesMenuText" = "See all deleted messages";
+"ayu_SeeDeletedMessagesFromMenuText" = "See all deleted messages from...";
+"ayu_DeletedMessagesAllTitle" = "All deleted messages";
+"ayu_DeletedMessagesChooseChats" = "Choose chats";
 "ayu_ViewFiltersMenuText" = "View Filters";
 "ayu_ShowFilteredMessagesMenuText" = "Show Filtered";
 "ayu_HideFilteredMessagesMenuText" = "Hide Filtered";

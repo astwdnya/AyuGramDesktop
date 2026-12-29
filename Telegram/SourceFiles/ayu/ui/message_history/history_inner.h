@@ -66,7 +66,9 @@ public:
 		not_null<Window::SessionController*> controller,
 		not_null<PeerData*> peer,
 		FullMsgId itemId,
-		ID topicId);
+		ID topicId,
+		bool allDialogs = false,
+		std::vector<ID> dialogIds = {});
 
 	[[nodiscard]] Main::Session &session() const;
 
@@ -78,6 +80,14 @@ public:
 
 	[[nodiscard]] not_null<PeerData*> peer() const {
 		return _peer;
+	}
+
+	[[nodiscard]] bool allDialogs() const {
+		return _allDialogs;
+	}
+
+	[[nodiscard]] const std::vector<ID> &dialogIds() const {
+		return _dialogIds;
 	}
 
 	// Set the correct scroll position after being resized.
@@ -301,6 +311,8 @@ private:
 	void updateSize();
 	void updateMinMaxIds();
 	void updateEmptyText();
+	[[nodiscard]] PeerData *resolveSessionPeer(ID dialogId) const;
+	[[nodiscard]] QString dialogName(ID dialogId) const;
 	void paintEmpty(Painter &p, not_null<const Ui::ChatStyle*> st);
 	void addMessages(
 		Direction direction,
@@ -345,6 +357,8 @@ private:
 	const not_null<PeerData*> _peer;
 	const FullMsgId _itemId;
 	const ID _topicId = 0;
+	const bool _allDialogs = false;
+	const std::vector<ID> _dialogIds;
 	const not_null<History*> _history;
 	MTP::Sender _api;
 

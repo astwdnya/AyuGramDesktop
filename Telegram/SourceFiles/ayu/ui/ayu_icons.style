@@ -18,6 +18,8 @@ ayuEditsHistoryIcon: icon {{ "ayu/edits_history", menuIconColor }};
 ayuLReadMenuIcon: icon {{ "ayu/lread", menuIconColor }};
 ayuSReadMenuIcon: icon {{ "ayu/sread", menuIconColor }};
 ayuStreamerModeMenuIcon: icon {{ "ayu/streamer", menuIconColor }};
+ayuDeletedMessagesMenuIcon: icon {{ "ayu/messages_off", menuIconColor }};
+ayuDeletedMessagesFilterMenuIcon: icon {{ "ayu/messages_filter", menuIconColor }};
 ayuMenuIconTTLAny: icon {{ "menu/auto_delete_plain", menuIconColor }};
 ayuToBeginningMenuIcon: icon {{ "ayu/to_beginning", menuIconColor }};
 ayuRepeatMenuIcon: icon {{ "ayu/repeat", menuIconColor }};

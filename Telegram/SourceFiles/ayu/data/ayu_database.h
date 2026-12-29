@@ -41,8 +41,16 @@ void addDeletedMessage(const DeletedMessage &message);
 	ID maxId,
 	int totalLimit,
 	const std::string &searchQuery = std::string());
+[[nodiscard]] std::vector<DeletedMessage> getAllDeletedMessages(
+	ID userId,
+	const std::vector<ID> &dialogIds,
+	ID minId,
+	ID maxId,
+	int totalLimit,
+	const std::string &searchQuery = std::string());
 [[nodiscard]] bool hasDeletedMessages(ID userId, ID dialogId, ID topicId);
 void removeDeletedMessage(ID userId, ID dialogId, ID messageId);
+void removeDeletedMessageByFakeId(ID fakeId);
 void clearDeletedMessages(ID userId, ID dialogId, ID topicId);
 
 [[nodiscard]] std::vector<RegexFilter> getAllRegexFilters();
