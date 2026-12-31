@@ -149,7 +149,14 @@ jobs:
 
       - name: Free up some disk space.
         shell: bash
-        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.cpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/src/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' ')' -type f ')' -o -empty ')' -delete
+        run: |
+          find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.cpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/src/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' ')' -type f ')' -o -empty ')' -delete
+          find $LibrariesPath/Qt-6.12.0/lib -name 'Qt6*d.lib' -delete
+          find $LibrariesPath/Qt-6.12.0/lib -name '*.pdb' -delete
+          find $LibrariesPath/Qt-6.12.0/plugins -name 'q*d.lib' -delete
+          find $LibrariesPath/Qt-6.12.0/plugins -name 'Q*d.lib' -delete
+          find $LibrariesPath/Qt-6.12.0 -type d -name 'objects-Debug' -exec rm -rf '{}' +
+          find $LibrariesPath/Qt-6.12.0 -type d -name 'objects-Release' -exec rm -rf '{}' +
 
       - name: Telegram Desktop build.
         run: |
@@ -158,6 +165,7 @@ jobs:
           call configure.bat ^
           x64 ^
           -D CMAKE_CONFIGURATION_TYPES=Release ^
+          -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
           -D TDESKTOP_API_ID=611335 ^
           -D TDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c ^
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
